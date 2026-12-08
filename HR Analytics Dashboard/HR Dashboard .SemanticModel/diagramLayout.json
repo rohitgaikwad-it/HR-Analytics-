@@ -1,0 +1,74 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 618.38305001469371,
+            "y": -50
+          },
+          "nodeIndex": "Attendance",
+          "nodeLineageTag": "11d906ed-1746-4f7d-9e46-9ee93c308ccf",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 852.38305001469371,
+            "y": 100.4223489799223
+          },
+          "nodeIndex": "Data_Dictionary",
+          "nodeLineageTag": "c1ac821d-b61a-48c9-824c-a474618c3a52",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.20156119318523,
+            "y": -17.155302040155391
+          },
+          "nodeIndex": "Employees",
+          "nodeLineageTag": "091f8a58-1c54-4c17-a2db-14f9ac98c3b4",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 3.9851107795995517
+          },
+          "nodeIndex": "Leave_Records",
+          "nodeLineageTag": "e62f1ae1-38e0-4864-9d0f-675ca366c149",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

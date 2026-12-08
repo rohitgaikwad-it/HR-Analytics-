@@ -1,0 +1,114 @@
+table Employees
+	lineageTag: 091f8a58-1c54-4c17-a2db-14f9ac98c3b4
+
+	column Employee_ID
+		dataType: string
+		isKey
+		lineageTag: c0e4c155-68c5-4bca-9fa4-844906bf356d
+		summarizeBy: none
+		sourceColumn: Employee_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Employee_Name
+		dataType: string
+		lineageTag: 07c3c143-c8b8-4cf1-9b8b-583933b6d1cd
+		summarizeBy: none
+		sourceColumn: Employee_Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Department
+		dataType: string
+		lineageTag: 1b89e5aa-5d26-4429-a369-26ee46fc9feb
+		summarizeBy: none
+		sourceColumn: Department
+
+		annotation SummarizationSetBy = Automatic
+
+	column Job_Role
+		dataType: string
+		lineageTag: ad34f513-66e0-4061-a817-48678b6618cb
+		summarizeBy: none
+		sourceColumn: Job_Role
+
+		annotation SummarizationSetBy = Automatic
+
+	column Location
+		dataType: string
+		dataCategory: City
+		lineageTag: 76358cb1-f6a0-4b50-8ab9-6d108f4f449a
+		summarizeBy: none
+		sourceColumn: Location
+
+		annotation SummarizationSetBy = Automatic
+
+	column Gender
+		dataType: string
+		lineageTag: 94fc2396-0112-4726-97bf-4565dbb6232f
+		summarizeBy: none
+		sourceColumn: Gender
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date_of_Joining
+		dataType: dateTime
+		formatString: dd-mmm-yyyy
+		lineageTag: 61f13f8c-e198-42d6-8b97-7cf594e0d0f9
+		summarizeBy: none
+		sourceColumn: Date_of_Joining
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Employment_Type
+		dataType: string
+		lineageTag: 99736820-2563-4f44-a12b-63f9fb0d1ed2
+		summarizeBy: none
+		sourceColumn: Employment_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Manager_ID
+		dataType: string
+		lineageTag: 89f794d9-e8b0-476f-a32d-9d9f2e17ea0e
+		summarizeBy: none
+		sourceColumn: Manager_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Tenure_Years
+		dataType: double
+		formatString: 0.0
+		lineageTag: a1e7c901-2b4d-4f10-8e33-100000000001
+		summarizeBy: average
+		sourceColumn: Tenure_Years
+
+		annotation SummarizationSetBy = User
+
+	column Tenure_Band
+		dataType: string
+		lineageTag: a1e7c901-2b4d-4f10-8e33-100000000002
+		summarizeBy: none
+		sourceColumn: Tenure_Band
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Employees = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("D:\Data Project\HR Analytics Dashboard\HR_Analytics_Dataset.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Employees", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Employee_ID", type text}, {"Employee_Name", type text}, {"Department", type text}, {"Job_Role", type text}, {"Location", type text}, {"Gender", type text}, {"Date_of_Joining", type date}, {"Employment_Type", type text}, {"Manager_ID", type text}}, "en-US"),
+				  #"Cleaned text" = Table.TransformColumns(#"Changed column type", {{"Employee_ID", each Text.Upper(Text.Trim(Text.Clean(_))), type text}, {"Employee_Name", each Text.Trim(Text.Clean(_)), type text}, {"Department", each Text.Trim(Text.Clean(_)), type text}, {"Job_Role", each Text.Trim(Text.Clean(_)), type text}, {"Location", each Text.Trim(Text.Clean(_)), type text}, {"Gender", each Text.Trim(Text.Clean(_)), type text}, {"Employment_Type", each Text.Trim(Text.Clean(_)), type text}, {"Manager_ID", each Text.Upper(Text.Trim(Text.Clean(_))), type text}}),
+				  #"Filtered non-empty IDs" = Table.SelectRows(#"Cleaned text", each [Employee_ID] <> null and [Employee_ID] <> ""),
+				  #"Removed duplicates" = Table.Distinct(#"Filtered non-empty IDs", {"Employee_ID"}),
+				  #"Added Tenure Years" = Table.AddColumn(#"Removed duplicates", "Tenure_Years", each Number.Round(Duration.Days(#date(2026, 6, 30) - [Date_of_Joining]) / 365.25, 1), type number),
+				  #"Added Tenure Band" = Table.AddColumn(#"Added Tenure Years", "Tenure_Band", each if [Tenure_Years] < 1 then "< 1 Year" else if [Tenure_Years] < 3 then "1-2 Years" else if [Tenure_Years] < 5 then "3-4 Years" else "5+ Years", type text)
+				in
+				  #"Added Tenure Band"
+
+	annotation PBI_ResultType = Table

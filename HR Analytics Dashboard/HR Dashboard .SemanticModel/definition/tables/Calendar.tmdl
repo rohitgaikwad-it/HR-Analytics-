@@ -1,0 +1,121 @@
+table Calendar
+	dataCategory: Time
+	lineageTag: c3f9a201-4d6f-4b30-9e55-300000000001
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd-mmm-yyyy
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000002
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000003
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		dataType: string
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000004
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month_Number
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000005
+		summarizeBy: none
+		sourceColumn: Month_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000006
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: Month_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month_Year
+		dataType: string
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000007
+		summarizeBy: none
+		sourceColumn: Month_Year
+		sortByColumn: Month_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month_Sort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000008
+		summarizeBy: none
+		sourceColumn: Month_Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weekday_Number
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000009
+		summarizeBy: none
+		sourceColumn: Weekday_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weekday
+		dataType: string
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000010
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: Weekday_Number
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_Weekend
+		dataType: string
+		lineageTag: c3f9a201-4d6f-4b30-9e55-300000000011
+		summarizeBy: none
+		sourceColumn: Is_Weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+				  StartDate = #date(2026, 1, 1),
+				  EndDate = #date(2026, 6, 30),
+				  DayCount = Duration.Days(EndDate - StartDate) + 1,
+				  DateList = List.Dates(StartDate, DayCount, #duration(1, 0, 0, 0)),
+				  #"Converted to Table" = Table.FromList(DateList, Splitter.SplitByNothing(), {"Date"}, null, ExtraValues.Error),
+				  #"Changed Type" = Table.TransformColumnTypes(#"Converted to Table", {{"Date", type date}}),
+				  #"Added Year" = Table.AddColumn(#"Changed Type", "Year", each Date.Year([Date]), Int64.Type),
+				  #"Added Quarter" = Table.AddColumn(#"Added Year", "Quarter", each "Q" & Text.From(Date.QuarterOfYear([Date])), type text),
+				  #"Added Month Number" = Table.AddColumn(#"Added Quarter", "Month_Number", each Date.Month([Date]), Int64.Type),
+				  #"Added Month" = Table.AddColumn(#"Added Month Number", "Month", each Date.ToText([Date], "MMM", "en-US"), type text),
+				  #"Added Month Year" = Table.AddColumn(#"Added Month", "Month_Year", each Date.ToText([Date], "MMM yyyy", "en-US"), type text),
+				  #"Added Month Sort" = Table.AddColumn(#"Added Month Year", "Month_Sort", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+				  #"Added Weekday Number" = Table.AddColumn(#"Added Month Sort", "Weekday_Number", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				  #"Added Weekday" = Table.AddColumn(#"Added Weekday Number", "Weekday", each Date.ToText([Date], "ddd", "en-US"), type text),
+				  #"Added Is Weekend" = Table.AddColumn(#"Added Weekday", "Is_Weekend", each if [Weekday_Number] >= 6 then "Weekend" else "Weekday", type text)
+				in
+				  #"Added Is Weekend"
+
+	annotation PBI_ResultType = Table

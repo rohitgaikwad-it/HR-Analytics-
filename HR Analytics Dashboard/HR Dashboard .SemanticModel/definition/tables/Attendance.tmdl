@@ -1,0 +1,172 @@
+table Attendance
+	lineageTag: 11d906ed-1746-4f7d-9e46-9ee93c308ccf
+
+	column Attendance_ID
+		dataType: string
+		isHidden
+		lineageTag: 687cb7db-7cd9-4642-a2bf-7fa08ebc338b
+		summarizeBy: none
+		sourceColumn: Attendance_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Employee_ID
+		dataType: string
+		isHidden
+		lineageTag: 7e9f5621-0c56-4f4c-98c6-205e1cdea511
+		summarizeBy: none
+		sourceColumn: Employee_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Attendance_Date
+		dataType: dateTime
+		formatString: dd-mmm-yyyy
+		lineageTag: 4d63fb83-6b88-4abd-9d29-1b818c76e2a3
+		summarizeBy: none
+		sourceColumn: Attendance_Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Status
+		dataType: string
+		lineageTag: 04d0cfd9-d19c-4bac-950a-2770c8c662cb
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Login_Time
+		dataType: dateTime
+		formatString: hh:nn AM/PM
+		lineageTag: c58adfe5-d74c-4158-a92a-c433d4787de8
+		summarizeBy: none
+		sourceColumn: Login_Time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column Logout_Time
+		dataType: dateTime
+		formatString: hh:nn AM/PM
+		lineageTag: 4bdd83bd-f1d6-43b5-a5c6-44121a655dae
+		summarizeBy: none
+		sourceColumn: Logout_Time
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column Work_Hours
+		dataType: double
+		formatString: 0.00
+		lineageTag: 21ce7930-923e-4bb8-9b0e-982c06c7e51e
+		summarizeBy: sum
+		sourceColumn: Work_Hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column Shift
+		dataType: string
+		lineageTag: 77eb0324-87af-4648-88b5-de2904b44b60
+		summarizeBy: none
+		sourceColumn: Shift
+
+		annotation SummarizationSetBy = Automatic
+
+	column Work_Mode
+		dataType: string
+		lineageTag: 2213fd4e-11ec-49a2-9eca-863d6f6a9d0e
+		summarizeBy: none
+		sourceColumn: Work_Mode
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_Working_Day
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b2e8d101-3c5e-4a20-9f44-200000000001
+		summarizeBy: sum
+		sourceColumn: Is_Working_Day
+
+		annotation SummarizationSetBy = Automatic
+
+	column Has_Missing_Timestamp
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b2e8d101-3c5e-4a20-9f44-200000000002
+		summarizeBy: sum
+		sourceColumn: Has_Missing_Timestamp
+
+		annotation SummarizationSetBy = Automatic
+
+	column Is_On_Time
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b2e8d101-3c5e-4a20-9f44-200000000003
+		summarizeBy: sum
+		sourceColumn: Is_On_Time
+
+		annotation SummarizationSetBy = Automatic
+
+	column Login_Hour_Decimal
+		dataType: double
+		formatString: 0.00
+		lineageTag: b2e8d101-3c5e-4a20-9f44-200000000004
+		summarizeBy: average
+		sourceColumn: Login_Hour_Decimal
+
+		annotation SummarizationSetBy = User
+
+	column Logout_Hour_Decimal
+		dataType: double
+		formatString: 0.00
+		lineageTag: b2e8d101-3c5e-4a20-9f44-200000000005
+		summarizeBy: average
+		sourceColumn: Logout_Hour_Decimal
+
+		annotation SummarizationSetBy = User
+
+	column Punctuality_Status
+		dataType: string
+		lineageTag: b2e8d101-3c5e-4a20-9f44-200000000006
+		summarizeBy: none
+		sourceColumn: Punctuality_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Missing_Record_Type
+		dataType: string
+		lineageTag: b2e8d101-3c5e-4a20-9f44-200000000007
+		summarizeBy: none
+		sourceColumn: Missing_Record_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Attendance = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("D:\Data Project\HR Analytics Dashboard\HR_Analytics_Dataset.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Attendance", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Attendance_ID", type text}, {"Employee_ID", type text}, {"Attendance_Date", type date}, {"Status", type text}, {"Login_Time", type time}, {"Logout_Time", type time}, {"Work_Hours", type number}, {"Shift", type text}, {"Work_Mode", type text}}, "en-US"),
+				  #"Cleaned text" = Table.TransformColumns(#"Changed column type", {{"Attendance_ID", each Text.Upper(Text.Trim(Text.Clean(_))), type text}, {"Employee_ID", each Text.Upper(Text.Trim(Text.Clean(_))), type text}, {"Status", each Text.Trim(Text.Clean(_)), type text}, {"Shift", each Text.Trim(Text.Clean(_)), type text}, {"Work_Mode", each Text.Trim(Text.Clean(_)), type text}}),
+				  #"Removed duplicates" = Table.Distinct(#"Cleaned text", {"Attendance_ID"}),
+				  #"Added Is Working Day" = Table.AddColumn(#"Removed duplicates", "Is_Working_Day", each if [Status] <> "Holiday" then 1 else 0, Int64.Type),
+				  #"Added Missing Timestamp" = Table.AddColumn(#"Added Is Working Day", "Has_Missing_Timestamp", each if [Status] = "Present" and ([Login_Time] = null or [Logout_Time] = null) then 1 else 0, Int64.Type),
+				  #"Added Is On Time" = Table.AddColumn(#"Added Missing Timestamp", "Is_On_Time", each if [Status] = "Present" and [Login_Time] <> null and [Login_Time] <= #time(9, 45, 0) then 1 else 0, Int64.Type),
+				  #"Added Login Hour" = Table.AddColumn(#"Added Is On Time", "Login_Hour_Decimal", each if [Login_Time] <> null then Number.Round(Time.Hour([Login_Time]) + Time.Minute([Login_Time]) / 60, 2) else null, type number),
+				  #"Added Logout Hour" = Table.AddColumn(#"Added Login Hour", "Logout_Hour_Decimal", each if [Logout_Time] <> null then Number.Round(Time.Hour([Logout_Time]) + Time.Minute([Logout_Time]) / 60, 2) else null, type number),
+				  #"Added Punctuality Status" = Table.AddColumn(#"Added Logout Hour", "Punctuality_Status", each if [Status] <> "Present" then [Status] else if [Login_Time] = null then "Missing Login" else if [Login_Time] <= #time(9, 45, 0) then "On-Time" else "Late", type text),
+				  #"Added Missing Record Type" = Table.AddColumn(#"Added Punctuality Status", "Missing_Record_Type", each if [Status] <> "Present" then "Not Applicable" else if [Login_Time] = null and [Logout_Time] = null then "Both Missing" else if [Login_Time] = null then "Missing Login" else if [Logout_Time] = null then "Missing Logout" else "Complete", type text)
+				in
+				  #"Added Missing Record Type"
+
+	annotation PBI_ResultType = Table

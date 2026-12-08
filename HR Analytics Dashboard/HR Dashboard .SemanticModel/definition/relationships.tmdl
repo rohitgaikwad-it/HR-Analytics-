@@ -1,0 +1,15 @@
+relationship AutoDetected_bbe09750-bd04-4bfb-a965-2f26b224c959
+	fromColumn: Attendance.Employee_ID
+	toColumn: Employees.Employee_ID
+
+relationship Rel_Attendance_Calendar
+	fromColumn: Attendance.Attendance_Date
+	toColumn: Calendar.Date
+
+relationship AutoDetected_445427d1-159f-428e-b1e5-15808fa7b9d6
+	fromColumn: Leave_Records.Employee_ID
+	toColumn: Employees.Employee_ID
+
+relationship Rel_Leave_Calendar
+	fromColumn: Leave_Records.Start_Date
+	toColumn: Calendar.Date

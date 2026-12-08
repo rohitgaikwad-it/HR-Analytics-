@@ -1,0 +1,449 @@
+table _Measures
+	lineageTag: d4a1b201-5e70-4c40-9f66-400000000001
+
+	/// Total distinct employees in the organization master table.
+	measure 'Total Employees' = DISTINCTCOUNT(Employees[Employee_ID])
+		formatString: #,##0
+		displayFolder: 01. Workforce KPIs
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000002
+
+	/// Count of distinct employees with at least one attendance log in the active filter context.
+	measure 'Active Employees Logged' = DISTINCTCOUNT(Attendance[Employee_ID])
+		formatString: #,##0
+		displayFolder: 01. Workforce KPIs
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000003
+
+	/// Count of employees with Full-time employment status.
+	measure 'Full-Time Employees' = CALCULATE([Total Employees], Employees[Employment_Type] = "Full-time")
+		formatString: #,##0
+		displayFolder: 01. Workforce KPIs
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000004
+
+	/// Share of workforce on Full-time contracts.
+	measure 'Full-Time Share' = DIVIDE([Full-Time Employees], [Total Employees], 0)
+		formatString: 0.0%
+		displayFolder: 01. Workforce KPIs
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000005
+
+	/// Average employee tenure in years as of June 30, 2026.
+	measure 'Avg Tenure Years' = AVERAGE(Employees[Tenure_Years])
+		formatString: 0.0" yrs"
+		displayFolder: 01. Workforce KPIs
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000006
+
+	/// Total scheduled working day records excluding Holidays.
+	measure 'Total Scheduled Workdays' = CALCULATE(COUNTROWS(Attendance), Attendance[Status] <> "Holiday")
+		formatString: #,##0
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000007
+
+	/// Total attendance records where employee status is Present.
+	measure 'Present Days' = CALCULATE(COUNTROWS(Attendance), Attendance[Status] = "Present")
+		formatString: #,##0
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000008
+
+	/// Total attendance records where employee status is Absent.
+	measure 'Absent Days' = CALCULATE(COUNTROWS(Attendance), Attendance[Status] = "Absent")
+		formatString: #,##0
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000009
+
+	/// Total public/company Holiday records in Attendance.
+	measure 'Holiday Days' = CALCULATE(COUNTROWS(Attendance), Attendance[Status] = "Holiday")
+		formatString: #,##0
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000010
+
+	/// Percentage of scheduled working days marked Present.
+	measure 'Attendance Rate' = DIVIDE([Present Days], [Total Scheduled Workdays], 0)
+		formatString: 0.0%
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000011
+
+	/// Organizational attendance benchmark target (95.0%).
+	measure 'Attendance Target' = 0.95
+		formatString: 0.0%
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000012
+
+	/// Variance between actual Attendance Rate and the 95% target.
+	measure 'Attendance vs Target' = [Attendance Rate] - [Attendance Target]
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000013
+
+	/// Percentage of scheduled working days marked Absent.
+	measure 'Absenteeism Rate' = DIVIDE([Absent Days], [Total Scheduled Workdays], 0)
+		formatString: 0.0%
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000014
+
+	/// Count of Present records with Login_Time at or before 09:45 AM (9:30 AM + 15-min grace).
+	measure 'On-Time Login Count' =
+			CALCULATE(
+				COUNTROWS(Attendance),
+				Attendance[Status] = "Present",
+				NOT ISBLANK(Attendance[Login_Time]),
+				Attendance[Is_On_Time] = 1
+			)
+		formatString: #,##0
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000015
+
+	/// Count of Present records with Login_Time after 09:45 AM.
+	measure 'Late Login Count' =
+			CALCULATE(
+				COUNTROWS(Attendance),
+				Attendance[Status] = "Present",
+				NOT ISBLANK(Attendance[Login_Time]),
+				Attendance[Is_On_Time] = 0
+			)
+		formatString: #,##0
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000016
+
+	/// Percentage of recorded Present logins occurring on or before 09:45 AM.
+	measure 'On-Time Login Rate' =
+			VAR _WithLogin =
+				CALCULATE(
+					COUNTROWS(Attendance),
+					Attendance[Status] = "Present",
+					NOT ISBLANK(Attendance[Login_Time])
+				)
+			RETURN
+				DIVIDE([On-Time Login Count], _WithLogin, 0)
+		formatString: 0.0%
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000017
+
+	/// Percentage of recorded Present logins occurring after 09:45 AM.
+	measure 'Late Login Rate' = 1 - [On-Time Login Rate]
+		formatString: 0.0%
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000018
+
+	/// Conditional formatting color based on Attendance Rate thresholds.
+	measure 'Attendance Status Color' =
+			VAR _Rate = [Attendance Rate]
+			RETURN
+				SWITCH(
+					TRUE(),
+					_Rate >= 0.93, "#10B981",
+					_Rate >= 0.923, "#F59E0B",
+					"#EF4444"
+				)
+		displayFolder: 02. Attendance & Punctuality
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000019
+
+	/// Average recorded daily work hours across complete Present records.
+	measure 'Avg Work Hours' = AVERAGE(Attendance[Work_Hours])
+		formatString: 0.0" hrs"
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000020
+
+	/// Sum of all recorded work hours.
+	measure 'Total Work Hours' = SUM(Attendance[Work_Hours])
+		formatString: #,##0.0" hrs"
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000021
+
+	/// Average login time expressed in decimal hours (e.g., 9.15 = 9:09 AM).
+	measure 'Avg Login Hour' = AVERAGE(Attendance[Login_Hour_Decimal])
+		formatString: 0.00
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000022
+
+	/// Average logout time expressed in decimal hours (e.g., 17.50 = 5:30 PM).
+	measure 'Avg Logout Hour' = AVERAGE(Attendance[Logout_Hour_Decimal])
+		formatString: 0.00
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000023
+
+	/// Formatted average login clock time.
+	measure 'Avg Login Time Label' =
+			VAR _Dec = [Avg Login Hour]
+			VAR _H = INT(_Dec)
+			VAR _M = ROUND((_Dec - _H) * 60, 0)
+			RETURN
+				IF(ISBLANK(_Dec), BLANK(), FORMAT(TIME(_H, _M, 0), "hh:mm AM/PM"))
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000024
+
+	/// Formatted average logout clock time.
+	measure 'Avg Logout Time Label' =
+			VAR _Dec = [Avg Logout Hour]
+			VAR _H = INT(_Dec)
+			VAR _M = ROUND((_Dec - _H) * 60, 0)
+			RETURN
+				IF(ISBLANK(_Dec), BLANK(), FORMAT(TIME(_H, _M, 0), "hh:mm AM/PM"))
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000025
+
+	/// Share of attendance logs in Remote work mode.
+	measure 'Remote Work Share' = DIVIDE(CALCULATE(COUNTROWS(Attendance), Attendance[Work_Mode] = "Remote"), COUNTROWS(Attendance), 0)
+		formatString: 0.0%
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000026
+
+	/// Share of attendance logs in Hybrid work mode.
+	measure 'Hybrid Work Share' = DIVIDE(CALCULATE(COUNTROWS(Attendance), Attendance[Work_Mode] = "Hybrid"), COUNTROWS(Attendance), 0)
+		formatString: 0.0%
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000027
+
+	/// Share of attendance logs in Office work mode.
+	measure 'Office Work Share' = DIVIDE(CALCULATE(COUNTROWS(Attendance), Attendance[Work_Mode] = "Office"), COUNTROWS(Attendance), 0)
+		formatString: 0.0%
+		displayFolder: 03. Work Hours & Shifts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000028
+
+	/// Total attendance records marked as Leave.
+	measure 'Leave Days (Attendance)' = CALCULATE(COUNTROWS(Attendance), Attendance[Status] = "Leave")
+		formatString: #,##0
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000029
+
+	/// Percentage of scheduled working days marked as Leave in Attendance.
+	measure 'Leave Rate' = DIVIDE([Leave Days (Attendance)], [Total Scheduled Workdays], 0)
+		formatString: 0.0%
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000030
+
+	/// Total leave requests logged in Leave_Records.
+	measure 'Total Leave Requests' = COUNTROWS(Leave_Records)
+		formatString: #,##0
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000031
+
+	/// Count of Approved leave requests.
+	measure 'Approved Leave Requests' = CALCULATE(COUNTROWS(Leave_Records), Leave_Records[Approval_Status] = "Approved")
+		formatString: #,##0
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000032
+
+	/// Count of Pending leave requests awaiting approval.
+	measure 'Pending Leave Requests' = CALCULATE(COUNTROWS(Leave_Records), Leave_Records[Approval_Status] = "Pending")
+		formatString: #,##0
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000033
+
+	/// Count of Rejected leave requests.
+	measure 'Rejected Leave Requests' = CALCULATE(COUNTROWS(Leave_Records), Leave_Records[Approval_Status] = "Rejected")
+		formatString: #,##0
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000034
+
+	/// Sum of Leave_Days across Approved leave requests.
+	measure 'Total Approved Leave Days' = CALCULATE(SUM(Leave_Records[Leave_Days]), Leave_Records[Approval_Status] = "Approved")
+		formatString: #,##0
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000035
+
+	/// Sum of requested Leave_Days across all leave requests.
+	measure 'Total Requested Leave Days' = SUM(Leave_Records[Leave_Days])
+		formatString: #,##0
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000036
+
+	/// Percentage of leave requests that are Approved.
+	measure 'Leave Approval Rate' = DIVIDE([Approved Leave Requests], [Total Leave Requests], 0)
+		formatString: 0.0%
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000037
+
+	/// Average duration in days per leave request.
+	measure 'Avg Leave Duration' = AVERAGE(Leave_Records[Leave_Days])
+		formatString: 0.0" days"
+		displayFolder: 04. Leave & Absenteeism
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000038
+
+	/// Count of Present attendance records missing either Login_Time or Logout_Time.
+	measure 'Missing Attendance Records' = CALCULATE(COUNTROWS(Attendance), Attendance[Has_Missing_Timestamp] = 1)
+		formatString: #,##0
+		displayFolder: 05. Data Quality & Alerts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000039
+
+	/// Count of Present attendance records with missing Login_Time.
+	measure 'Missing Login Records' = CALCULATE(COUNTROWS(Attendance), Attendance[Status] = "Present", ISBLANK(Attendance[Login_Time]))
+		formatString: #,##0
+		displayFolder: 05. Data Quality & Alerts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000040
+
+	/// Count of Present attendance records with missing Logout_Time.
+	measure 'Missing Logout Records' = CALCULATE(COUNTROWS(Attendance), Attendance[Status] = "Present", ISBLANK(Attendance[Logout_Time]))
+		formatString: #,##0
+		displayFolder: 05. Data Quality & Alerts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000041
+
+	/// Share of Present days with incomplete timestamp logs.
+	measure 'Missing Record Rate' = DIVIDE([Missing Attendance Records], [Present Days], 0)
+		formatString: 0.0%
+		displayFolder: 05. Data Quality & Alerts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000042
+
+	/// Share of Present days with complete Login, Logout, and Work_Hours.
+	measure 'Data Completeness Rate' = 1 - [Missing Record Rate]
+		formatString: 0.0%
+		displayFolder: 05. Data Quality & Alerts
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000043
+
+	/// Attendance Rate in the immediately preceding calendar month.
+	measure 'Prev Month Attendance Rate' = CALCULATE([Attendance Rate], PREVIOUSMONTH('Calendar'[Date]))
+		formatString: 0.0%
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000044
+
+	/// Month-over-Month percentage point change in Attendance Rate.
+	measure 'MoM Attendance Change' =
+			VAR _Curr = [Attendance Rate]
+			VAR _Prev = [Prev Month Attendance Rate]
+			RETURN
+				IF(NOT ISBLANK(_Prev) && NOT ISBLANK(_Curr), _Curr - _Prev, BLANK())
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000045
+
+	/// Average daily work hours in the preceding calendar month.
+	measure 'Prev Month Avg Work Hours' = CALCULATE([Avg Work Hours], PREVIOUSMONTH('Calendar'[Date]))
+		formatString: 0.0" hrs"
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000046
+
+	/// Month-over-Month change in Average Work Hours.
+	measure 'MoM Work Hours Change' =
+			VAR _Curr = [Avg Work Hours]
+			VAR _Prev = [Prev Month Avg Work Hours]
+			RETURN
+				IF(NOT ISBLANK(_Prev) && NOT ISBLANK(_Curr), _Curr - _Prev, BLANK())
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000047
+
+	/// Leave Rate in the preceding calendar month.
+	measure 'Prev Month Leave Rate' = CALCULATE([Leave Rate], PREVIOUSMONTH('Calendar'[Date]))
+		formatString: 0.0%
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000048
+
+	/// Month-over-Month change in Leave Rate.
+	measure 'MoM Leave Rate Change' =
+			VAR _Curr = [Leave Rate]
+			VAR _Prev = [Prev Month Leave Rate]
+			RETURN
+				IF(NOT ISBLANK(_Prev) && NOT ISBLANK(_Curr), _Curr - _Prev, BLANK())
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000049
+
+	/// On-Time Login Rate in the preceding calendar month.
+	measure 'Prev Month On-Time Rate' = CALCULATE([On-Time Login Rate], PREVIOUSMONTH('Calendar'[Date]))
+		formatString: 0.0%
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000050
+
+	/// Month-over-Month change in On-Time Login Rate.
+	measure 'MoM On-Time Change' =
+			VAR _Curr = [On-Time Login Rate]
+			VAR _Prev = [Prev Month On-Time Rate]
+			RETURN
+				IF(NOT ISBLANK(_Prev) && NOT ISBLANK(_Curr), _Curr - _Prev, BLANK())
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000051
+
+	/// Year-to-date cumulative Present Days.
+	measure 'YTD Present Days' = CALCULATE([Present Days], DATESYTD('Calendar'[Date]))
+		formatString: #,##0
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000052
+
+	/// Year-to-date cumulative Attendance Rate.
+	measure 'YTD Attendance Rate' = CALCULATE([Attendance Rate], DATESYTD('Calendar'[Date]))
+		formatString: 0.0%
+		displayFolder: 06. Time Intelligence
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000053
+
+	/// Rank of each employee by Attendance Rate within the selected context.
+	measure 'Employee Attendance Rank' = RANKX(ALLSELECTED(Employees[Employee_ID]), [Attendance Rate], , DESC, DENSE)
+		formatString: #,##0
+		displayFolder: 07. Rankings & Dynamic Insights
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000054
+
+	/// Sub-label for Total Employees KPI card showing Full-Time share.
+	measure 'Workforce Sublabel' = "Full-Time: " & FORMAT([Full-Time Share], "0.0%") & " (" & FORMAT([Full-Time Employees], "#,##0") & ")"
+		displayFolder: 07. Rankings & Dynamic Insights
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000055
+
+	/// Sub-label for Attendance Rate KPI card showing variance vs 95% target.
+	measure 'Attendance Sublabel' =
+			VAR _Diff = [Attendance vs Target]
+			RETURN
+				"Target 95.0% (" & IF(_Diff >= 0, "+", "") & FORMAT(_Diff, "0.0%") & ")"
+		displayFolder: 07. Rankings & Dynamic Insights
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000056
+
+	/// Sub-label for Avg Work Hours KPI card showing benchmark comparison.
+	measure 'Work Hours Sublabel' =
+			VAR _Diff = [Avg Work Hours] - 8.0
+			RETURN
+				IF(_Diff >= 0, "▲ +" & FORMAT(_Diff, "0.0") & "h vs 8.0h std", "▼ " & FORMAT(_Diff, "0.0") & "h vs 8.0h std")
+		displayFolder: 07. Rankings & Dynamic Insights
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000057
+
+	/// Sub-label for Leave Rate KPI card showing Absenteeism rate.
+	measure 'Leave Rate Sublabel' = "Absenteeism: " & FORMAT([Absenteeism Rate], "0.0%")
+		displayFolder: 07. Rankings & Dynamic Insights
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000058
+
+	/// Sub-label for On-Time Login KPI card showing grace cutoff.
+	measure 'On-Time Sublabel' = "Cutoff <= 09:45 AM (" & FORMAT([On-Time Login Count], "#,##0") & ")"
+		displayFolder: 07. Rankings & Dynamic Insights
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000059
+
+	/// Sub-label for Missing Attendance Records callout.
+	measure 'Missing Records Sublabel' = "Out of " & FORMAT([Present Days], "#,##0") & " Present Logs (" & FORMAT([Missing Record Rate], "0.0%") & ")"
+		displayFolder: 07. Rankings & Dynamic Insights
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000060
+
+	/// Dynamic multi-line executive insights generated from the active filter context.
+	measure 'Key Insights Text' =
+			VAR _Att = FORMAT([Attendance Rate], "0.0%")
+			VAR _TopDeptTbl =
+				TOPN(
+					1,
+					ADDCOLUMNS(VALUES(Employees[Department]), "@Rate", [Attendance Rate]),
+					[@Rate],
+					DESC
+				)
+			VAR _TopDept = MAXX(_TopDeptTbl, Employees[Department])
+			VAR _TopDeptRate = FORMAT(MAXX(_TopDeptTbl, [@Rate]), "0.0%")
+			VAR _Leave = FORMAT([Leave Rate], "0.0%")
+			VAR _Abs = FORMAT([Absenteeism Rate], "0.0%")
+			VAR _Miss = FORMAT([Missing Attendance Records], "#,##0")
+			RETURN
+				"✓  Attendance rate is " & _Att & " against the 95.0% target." & UNICHAR(10) &
+				"✓  " & _TopDept & " leads department attendance at " & _TopDeptRate & "." & UNICHAR(10) &
+				"✓  Leave rate is " & _Leave & " (unplanned absence: " & _Abs & ")." & UNICHAR(10) &
+				"✓  " & _Miss & " present records have incomplete timestamps."
+		displayFolder: 07. Rankings & Dynamic Insights
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000061
+
+	column _Placeholder
+		dataType: string
+		isHidden
+		lineageTag: d4a1b201-5e70-4c40-9f66-400000000099
+		summarizeBy: none
+		sourceColumn: _Placeholder
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				  Source = #table(type table [_Placeholder = text], {})
+				in
+				  Source
+
+	annotation PBI_ResultType = Table

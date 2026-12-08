@@ -1,0 +1,32 @@
+table Data_Dictionary
+	isHidden
+	lineageTag: c1ac821d-b61a-48c9-824c-a474618c3a52
+
+	column Field
+		dataType: string
+		lineageTag: 05a75973-a3ae-4431-b4c2-e8d39dbd1eb7
+		summarizeBy: none
+		sourceColumn: Field
+
+		annotation SummarizationSetBy = Automatic
+
+	column Description
+		dataType: string
+		lineageTag: 5d184b2f-cfbe-4fa6-af54-5f99080efb1a
+		summarizeBy: none
+		sourceColumn: Description
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Data_Dictionary = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("D:\Data Project\HR Analytics Dashboard\HR_Analytics_Dataset.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Data_Dictionary", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Field", type text}, {"Description", type text}}, "en-US")
+				in
+				  #"Changed column type"
+
+	annotation PBI_ResultType = Table

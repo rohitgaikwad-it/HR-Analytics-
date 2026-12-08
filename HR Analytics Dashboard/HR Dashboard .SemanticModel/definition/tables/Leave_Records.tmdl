@@ -1,0 +1,83 @@
+table Leave_Records
+	lineageTag: e62f1ae1-38e0-4864-9d0f-675ca366c149
+
+	column Leave_ID
+		dataType: string
+		isHidden
+		lineageTag: ffcf5f42-8d4b-40e2-813f-60e44eede0c0
+		summarizeBy: none
+		sourceColumn: Leave_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Employee_ID
+		dataType: string
+		isHidden
+		lineageTag: d7f09eb1-bb05-4ac7-ba59-f34c6eda9927
+		summarizeBy: none
+		sourceColumn: Employee_ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Leave_Type
+		dataType: string
+		lineageTag: 2420a27f-879f-442d-9a87-4dbe5cfc7ef5
+		summarizeBy: none
+		sourceColumn: Leave_Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Start_Date
+		dataType: dateTime
+		formatString: dd-mmm-yyyy
+		lineageTag: 29342e11-6fbe-4ac8-b85e-8cf13fa55d23
+		summarizeBy: none
+		sourceColumn: Start_Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column End_Date
+		dataType: dateTime
+		formatString: dd-mmm-yyyy
+		lineageTag: 1c259ca8-c33c-4bc1-8943-0f77be62781a
+		summarizeBy: none
+		sourceColumn: End_Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Leave_Days
+		dataType: int64
+		formatString: 0
+		lineageTag: a979d488-2135-4607-b091-91616a3e50d6
+		summarizeBy: sum
+		sourceColumn: Leave_Days
+
+		annotation SummarizationSetBy = Automatic
+
+	column Approval_Status
+		dataType: string
+		lineageTag: 6b68bfe7-cf13-4627-a15f-bfd06b8567c4
+		summarizeBy: none
+		sourceColumn: Approval_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Leave_Records = m
+		mode: import
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("D:\Data Project\HR Analytics Dashboard\HR_Analytics_Dataset.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "Leave_Records", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Leave_ID", type text}, {"Employee_ID", type text}, {"Leave_Type", type text}, {"Start_Date", type date}, {"End_Date", type date}, {"Leave_Days", Int64.Type}, {"Approval_Status", type text}}, "en-US"),
+				  #"Cleaned text" = Table.TransformColumns(#"Changed column type", {{"Leave_ID", each Text.Upper(Text.Trim(Text.Clean(_))), type text}, {"Employee_ID", each Text.Upper(Text.Trim(Text.Clean(_))), type text}, {"Leave_Type", each Text.Trim(Text.Clean(_)), type text}, {"Approval_Status", each Text.Trim(Text.Clean(_)), type text}}),
+				  #"Validated dates" = Table.SelectRows(#"Cleaned text", each [End_Date] >= [Start_Date] and [Leave_Days] > 0),
+				  #"Removed duplicates" = Table.Distinct(#"Validated dates", {"Leave_ID"})
+				in
+				  #"Removed duplicates"
+
+	annotation PBI_ResultType = Table
